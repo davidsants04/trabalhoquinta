@@ -1,0 +1,41 @@
+atendam as necessidades do negócio.
+
+Pontos chaves:
+•Gestão de serviços de TI: Define requisitos para gerenciar serviços de TI de forma estruturada e alinhada aos objetivos da organização.
+•Melhores práticas: Baseada em práticas reconhecidas globalmente, como o ITIL (IT Infrastructure Library), para otimizar processos e serviços.
+•Qualidade de serviço: Garante que os serviços de TI entreguem valor ao negócio e cumpram as expectativas dos usuários.
+•Melhoria contínua: Foca na constante melhoria dos processos e serviços oferecidos.
+
+iso/iec 38500:-Fornece diretrizes para a governança de TI corpativa e ajuda as organizações a garantir que a TI seja usada
+de forma eficaz e eficiente.
+
+Pontos principais:
+•Governança de TI: Estabelece princípios para garantir a supervisão, controle e gestão eficazes da TI.
+•Eficiência e eficácia: Ajuda a maximizar o valor dos investimentos em TI, promovendo decisões baseadas em resultados.
+•Alinhamento estratégico: Garante que as iniciativas de TI estejam alinhadas com os objetivos de negócio da organização.
+•Responsabilidade e transparência: Define responsabilidades claras para garantir que a TI seja gerida de maneira transparente e ética.
+
+Essas normas ajudam as organizaçoes a implementar melhores praticas, melhorar a eficiencia e garantir a conformidade com requesitos
+regulatórios e de segurança. Elas são bastante reconhecidas globalmente e podem ser muito úteis para a gestão corporativa de TI.
+
+A governança de Ti é uma área importante abordada por normas e diretrizes, incluindo as da BSI. A governança de TI refere-se á forma como as organizações
+controlam e direcionam suas praticas estrategicas de TI para garantir que a tecnologia atenda as metas de negócios e gere valor de forma eficiente.
+
+Algumas normas e frameworks relevantes para a governança de Ti incluem:
+ISO/IEC 38500
+
+COBIT (control objectives for information and related technologies)
+Pontos chaves:
+
+•Governança e gestão de TI: Estabelece como gerenciar a TI para alcançar os objetivos organizacionais.
+•Objetivos de controle: Define metas claras para melhorar os processos de TI.
+•Áreas de foco: Abrange planejamento, implementação, entrega, suporte e monitoramento dos processos de TI.
+•Benefícios: Melhora o alinhamento entre TI e negócios, gestão de riscos, eficiência, e conformidade.
+
+ITIL (information technology Ifrastructure Library)
+Pontos chaves:
+
+•Gestão de serviços de TI: Melhora a entrega e gestão dos serviços de TI.
+•Ciclo de vida: Abrange desde o planejamento até a descontinuação dos serviços.
+•Processos claros: Gestão de incidentes, mudanças e outros processos chave.
+•Benefícios: Melhora a qualidade dos serviços, reduz custos e aumenta a satisfação do cliente.
