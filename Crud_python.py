@@ -163,10 +163,26 @@ def limpar_campos_cadastro():
 def tela_listar():
     limpar_conteudo()
     global tree
-    tree = ttk.Treeview(conteudo_frame, columns=("ID", "Nome", "Descrição", "Carga", "Total Aulas", "Ano", "Professor"), show="headings", height=20)
-    for col in ("ID", "Nome", "Descrição", "Carga", "Total Aulas", "Ano", "Professor"):
-        tree.heading(col, text=col)
+    colunas = ("ID", "Nome", "Descrição", "Carga", "Total Aulas", "Ano", "Professor")
+    tree = ttk.Treeview(conteudo_frame, columns=colunas, show="headings", height=20)
+
+    # Função para ordenar colunas
+    def ordenar(col, reverse=False):
+        dados = [(tree.set(k, col), k) for k in tree.get_children("")]
+        try:
+            dados.sort(key=lambda t: int(t[0]), reverse=reverse)  # numérico
+        except ValueError:
+            dados.sort(key=lambda t: t[0].lower(), reverse=reverse)  # texto
+
+        for index, (val, k) in enumerate(dados):
+            tree.move(k, "", index)
+
+        tree.heading(col, command=lambda: ordenar(col, not reverse))  # alterna asc/desc
+
+    for col in colunas:
+        tree.heading(col, text=col, command=lambda _col=col: ordenar(_col, False))
         tree.column(col, width=120)
+
     tree.pack(expand=True, fill="both", padx=10, pady=10)
 
     ctk.CTkButton(conteudo_frame, text="Recarregar", command=listar).pack(pady=10)
