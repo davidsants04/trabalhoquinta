@@ -13,108 +13,157 @@ def conectar():
     )
 
 
-# ---------------- FUNÇÕES CRUD ----------------
-def cadastrar():
-    nome = entry_nome.get()
-    descricao = entry_descricao.get()
-    carga = entry_carga.get()
-    totaulas = entry_totaulas.get()
-    ano = entry_ano.get()
-    professor = entry_professor.get()
+# ---------------- FUNÇÕES AUXILIARES ----------------
+def carregar_tabelas():
+    """Retorna todas as tabelas do banco"""
+    try:
+        conexao = conectar()
+        cursor = conexao.cursor()
+        cursor.execute("SHOW TABLES")
+        tabelas = [t[0] for t in cursor.fetchall()]
+        cursor.close()
+        conexao.close()
+        return tabelas
+    except Exception as e:
+        messagebox.showerror("Erro", str(e))
+        return []
 
-    if not nome or not descricao or not carga or not totaulas or not ano or not professor:
+
+def carregar_campos(tabela):
+    """Retorna as colunas da tabela (exceto AUTO_INCREMENT)"""
+    try:
+        conexao = conectar()
+        cursor = conexao.cursor()
+        cursor.execute(f"DESCRIBE {tabela}")
+        colunas = cursor.fetchall()
+        cursor.close()
+        conexao.close()
+
+        # Ignora AUTO_INCREMENT
+        campos = [c[0] for c in colunas if "auto_increment" not in c[5].lower()]
+        return campos
+    except Exception as e:
+        messagebox.showerror("Erro", str(e))
+        return []
+
+
+# ---------------- FUNÇÕES CRUD ----------------
+def cadastrar(tabela, entries, campos):
+    valores = [entries[c].get() for c in campos]
+    if not tabela:
+        messagebox.showwarning("Aviso", "Selecione uma tabela!")
+        return
+    if not all(valores):
         messagebox.showwarning("Aviso", "Preencha todos os campos!")
         return
 
     try:
         conexao = conectar()
         cursor = conexao.cursor()
-        comando = """INSERT INTO cursos 
-                     (nome, descricao, carga, totaulas, ano, professor) 
-                     VALUES (%s, %s, %s, %s, %s, %s)"""
-        cursor.execute(comando, (nome, descricao, carga, totaulas, ano, professor))
+        placeholders = ", ".join(["%s"] * len(campos))
+        comando = f"INSERT INTO {tabela} ({', '.join(campos)}) VALUES ({placeholders})"
+        cursor.execute(comando, tuple(valores))
         conexao.commit()
         cursor.close()
         conexao.close()
-        messagebox.showinfo("Sucesso", "Curso cadastrado com sucesso!")
-        limpar_campos_cadastro()
+        messagebox.showinfo("Sucesso", f"Registro cadastrado em '{tabela}' com sucesso!")
+        for c in campos:
+            entries[c].delete(0, "end")
     except Exception as e:
         messagebox.showerror("Erro", str(e))
 
 
-def listar():
+def listar(tree, tabela):
     for item in tree.get_children():
         tree.delete(item)
 
+    if not tabela:
+        return
+
     try:
         conexao = conectar()
         cursor = conexao.cursor()
-        cursor.execute("SELECT * FROM cursos")
-        for row in cursor.fetchall():
+        cursor.execute(f"SELECT * FROM {tabela}")
+        colunas = [desc[0] for desc in cursor.description]
+        rows = cursor.fetchall()
+
+        # Atualiza cabeçalhos dinamicamente
+        tree["columns"] = colunas
+        tree["show"] = "headings"
+        for col in colunas:
+            tree.heading(col, text=col)
+            tree.column(col, width=120)
+
+        for row in rows:
             tree.insert("", "end", values=row)
+
         cursor.close()
         conexao.close()
     except Exception as e:
         messagebox.showerror("Erro", str(e))
 
 
-def deletar():
+def deletar(tree, tabela):
+    if not tabela:
+        messagebox.showwarning("Aviso", "Selecione uma tabela!")
+        return
+
     selecionado = tree.selection()
     if not selecionado:
-        messagebox.showwarning("Aviso", "Selecione um curso para excluir!")
+        messagebox.showwarning("Aviso", "Selecione um registro para excluir!")
         return
 
     item = tree.item(selecionado)
-    idcurso = item["values"][0]
+    valores = item["values"]
 
     try:
         conexao = conectar()
         cursor = conexao.cursor()
-        cursor.execute("DELETE FROM cursos WHERE idcurso = %s", (idcurso,))
+        # Usa a primeira coluna como chave primária
+        pk_col = tree["columns"][0]
+        cursor.execute(f"DELETE FROM {tabela} WHERE {pk_col} = %s", (valores[0],))
         conexao.commit()
         cursor.close()
         conexao.close()
-        messagebox.showinfo("Sucesso", "Curso deletado!")
-        listar()
+        messagebox.showinfo("Sucesso", f"Registro deletado de '{tabela}'!")
+        listar(tree, tabela)
     except Exception as e:
         messagebox.showerror("Erro", str(e))
 
 
-def atualizar():
-    idcurso = entry_id_update.get()
-    nome = entry_nome_update.get()
-    descricao = entry_descricao_update.get()
-    carga = entry_carga_update.get()
-    totaulas = entry_totaulas_update.get()
-    ano = entry_ano_update.get()
-    professor = entry_professor_update.get()
+def atualizar(tabela, entries, campos):
+    if not tabela:
+        messagebox.showwarning("Aviso", "Selecione uma tabela!")
+        return
 
-    if not idcurso:
-        messagebox.showwarning("Aviso", "Informe o ID do curso para atualizar!")
+    valores = [entries[c].get() for c in campos]
+
+    if not valores[0]:
+        messagebox.showwarning("Aviso", "Informe o ID (primeira coluna) para atualizar!")
         return
 
     try:
         conexao = conectar()
         cursor = conexao.cursor()
-        comando = """UPDATE cursos 
-                     SET nome=%s, descricao=%s, carga=%s, totaulas=%s, ano=%s, professor=%s 
-                     WHERE idcurso=%s"""
-        cursor.execute(comando, (nome, descricao, carga, totaulas, ano, professor, idcurso))
+        pk = campos[0]  # usa a primeira coluna como chave primária
+        set_clause = ", ".join([f"{c}=%s" for c in campos[1:]])
+        comando = f"UPDATE {tabela} SET {set_clause} WHERE {pk}=%s"
+        cursor.execute(comando, tuple(valores[1:] + [valores[0]]))
         conexao.commit()
         cursor.close()
         conexao.close()
-        messagebox.showinfo("Sucesso", "Curso atualizado!")
+        messagebox.showinfo("Sucesso", f"Registro atualizado em '{tabela}'!")
     except Exception as e:
         messagebox.showerror("Erro", str(e))
 
 
 # ---------------- INTERFACE ----------------
-ctk.set_appearance_mode("dark")  # "light" ou "dark"
-ctk.set_default_color_theme("blue")  # cores: blue, dark-blue, green
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
 
 root = ctk.CTk()
-root.title("Sistema de Cadastro de Cursos")
-root.geometry("950x650")
+root.title("Sistema de Cadastro - Multi Tabelas")
+root.geometry("1100x700")
 
 # Menu lateral
 menu_frame = ctk.CTkFrame(root, width=200, corner_radius=10)
@@ -132,89 +181,113 @@ def limpar_conteudo():
 # -------- CADASTRO --------
 def tela_cadastro():
     limpar_conteudo()
-    global entry_nome, entry_descricao, entry_carga, entry_totaulas, entry_ano, entry_professor
 
-    tk_frame = ctk.CTkFrame(conteudo_frame)
-    tk_frame.pack(pady=20)
+    tabelas = carregar_tabelas()
+    combo = ctk.CTkComboBox(conteudo_frame, values=tabelas)
+    combo.pack(pady=10)
 
-    campos = ["Nome", "Descrição", "Carga", "Total de Aulas", "Ano", "Professor"]
-    entries = []
-    for i, texto in enumerate(campos):
-        ctk.CTkLabel(tk_frame, text=texto).grid(row=i, column=0, padx=10, pady=10, sticky="e")
-        entry = ctk.CTkEntry(tk_frame, width=300)
-        entry.grid(row=i, column=1, padx=10, pady=10)
-        entries.append(entry)
+    form_frame = ctk.CTkFrame(conteudo_frame)
+    form_frame.pack(pady=20)
 
-    entry_nome, entry_descricao, entry_carga, entry_totaulas, entry_ano, entry_professor = entries
+    entries = {}
 
-    ctk.CTkButton(tk_frame, text="Cadastrar Curso", command=cadastrar).grid(row=len(campos), columnspan=2, pady=20)
+    def montar_form():
+        for widget in form_frame.winfo_children():
+            widget.destroy()
+        entries.clear()
+        tabela = combo.get()
+        if not tabela:
+            return
+        campos = carregar_campos(tabela)
+        for i, c in enumerate(campos):
+            ctk.CTkLabel(form_frame, text=c).grid(row=i, column=0, padx=10, pady=10, sticky="e")
+            entry = ctk.CTkEntry(form_frame, width=300)
+            entry.grid(row=i, column=1, padx=10, pady=10)
+            entries[c] = entry
+        ctk.CTkButton(form_frame, text="Cadastrar",
+                      command=lambda: cadastrar(tabela, entries, campos)).grid(row=len(campos), columnspan=2, pady=20)
 
+    combo.configure(command=lambda _: montar_form())
 
-def limpar_campos_cadastro():
-    entry_nome.delete(0, "end")
-    entry_descricao.delete(0, "end")
-    entry_carga.delete(0, "end")
-    entry_totaulas.delete(0, "end")
-    entry_ano.delete(0, "end")
-    entry_professor.delete(0, "end")
+    if tabelas:  # já abre com a primeira tabela
+        combo.set(tabelas[0])
+        montar_form()
 
 
 # -------- LISTAR --------
 def tela_listar():
     limpar_conteudo()
-    global tree
-    colunas = ("ID", "Nome", "Descrição", "Carga", "Total Aulas", "Ano", "Professor")
-    tree = ttk.Treeview(conteudo_frame, columns=colunas, show="headings", height=20)
 
-    # Função para ordenar colunas
-    def ordenar(col, reverse=False):
-        dados = [(tree.set(k, col), k) for k in tree.get_children("")]
-        try:
-            dados.sort(key=lambda t: int(t[0]), reverse=reverse)  # numérico
-        except ValueError:
-            dados.sort(key=lambda t: t[0].lower(), reverse=reverse)  # texto
+    tabelas = carregar_tabelas()
+    combo = ctk.CTkComboBox(conteudo_frame, values=tabelas)
+    combo.pack(pady=10)
 
-        for index, (val, k) in enumerate(dados):
-            tree.move(k, "", index)
-
-        tree.heading(col, command=lambda: ordenar(col, not reverse))  # alterna asc/desc
-
-    for col in colunas:
-        tree.heading(col, text=col, command=lambda _col=col: ordenar(_col, False))
-        tree.column(col, width=120)
-
+    tree = ttk.Treeview(conteudo_frame, height=20)
     tree.pack(expand=True, fill="both", padx=10, pady=10)
 
-    ctk.CTkButton(conteudo_frame, text="Recarregar", command=listar).pack(pady=10)
-    listar()
+    ctk.CTkButton(conteudo_frame, text="Recarregar",
+                  command=lambda: listar(tree, combo.get())).pack(pady=10)
+
+    if tabelas:  # já mostra a primeira tabela ao abrir
+        combo.set(tabelas[0])
+        listar(tree, tabelas[0])
 
 
 # -------- ATUALIZAR --------
 def tela_atualizar():
     limpar_conteudo()
-    global entry_id_update, entry_nome_update, entry_descricao_update, entry_carga_update, entry_totaulas_update, entry_ano_update, entry_professor_update
 
-    tk_frame = ctk.CTkFrame(conteudo_frame)
-    tk_frame.pack(pady=20)
+    tabelas = carregar_tabelas()
+    combo = ctk.CTkComboBox(conteudo_frame, values=tabelas)
+    combo.pack(pady=10)
 
-    campos = ["ID do Curso", "Nome", "Descrição", "Carga", "Total de Aulas", "Ano", "Professor"]
-    entries = []
-    for i, texto in enumerate(campos):
-        ctk.CTkLabel(tk_frame, text=texto).grid(row=i, column=0, padx=10, pady=10, sticky="e")
-        entry = ctk.CTkEntry(tk_frame, width=300)
-        entry.grid(row=i, column=1, padx=10, pady=10)
-        entries.append(entry)
+    form_frame = ctk.CTkFrame(conteudo_frame)
+    form_frame.pack(pady=20)
 
-    entry_id_update, entry_nome_update, entry_descricao_update, entry_carga_update, entry_totaulas_update, entry_ano_update, entry_professor_update = entries
+    entries = {}
 
-    ctk.CTkButton(tk_frame, text="Atualizar Curso", command=atualizar).grid(row=len(campos), columnspan=2, pady=20)
+    def montar_form():
+        for widget in form_frame.winfo_children():
+            widget.destroy()
+        entries.clear()
+        tabela = combo.get()
+        if not tabela:
+            return
+        campos = carregar_campos(tabela)
+        for i, c in enumerate(campos):
+            ctk.CTkLabel(form_frame, text=c).grid(row=i, column=0, padx=10, pady=10, sticky="e")
+            entry = ctk.CTkEntry(form_frame, width=300)
+            entry.grid(row=i, column=1, padx=10, pady=10)
+            entries[c] = entry
+        ctk.CTkButton(form_frame, text="Atualizar",
+                      command=lambda: atualizar(tabela, entries, campos)).grid(row=len(campos), columnspan=2, pady=20)
+
+    combo.configure(command=lambda _: montar_form())
+
+    if tabelas:  # já abre com a primeira tabela
+        combo.set(tabelas[0])
+        montar_form()
 
 
 # -------- DELETAR --------
 def tela_deletar():
     limpar_conteudo()
-    tela_listar()
-    ctk.CTkButton(conteudo_frame, text="Deletar Selecionado", command=deletar).pack(pady=10)
+
+    tabelas = carregar_tabelas()
+    combo = ctk.CTkComboBox(conteudo_frame, values=tabelas)
+    combo.pack(pady=10)
+
+    tree = ttk.Treeview(conteudo_frame, height=20)
+    tree.pack(expand=True, fill="both", padx=10, pady=10)
+
+    ctk.CTkButton(conteudo_frame, text="Recarregar",
+                  command=lambda: listar(tree, combo.get())).pack(pady=10)
+    ctk.CTkButton(conteudo_frame, text="Deletar Selecionado",
+                  command=lambda: deletar(tree, combo.get())).pack(pady=10)
+
+    if tabelas:  # já abre com a primeira tabela
+        combo.set(tabelas[0])
+        listar(tree, tabelas[0])
 
 
 # Botões do menu lateral
