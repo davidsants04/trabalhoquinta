@@ -279,7 +279,7 @@ def tela_deletar():
 
     tree = ttk.Treeview(conteudo_frame, height=20)
     tree.pack(expand=True, fill="both", padx=10, pady=10)
-
+    
     ctk.CTkButton(conteudo_frame, text="Recarregar",
                   command=lambda: listar(tree, combo.get())).pack(pady=10)
     ctk.CTkButton(conteudo_frame, text="Deletar Selecionado",
